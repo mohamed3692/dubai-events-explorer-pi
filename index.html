@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://socialchain.app wss://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com" />
     <link rel="icon" href="data:," />
     <title>Dubai Events Explorer</title>
     <script src="https://sdk.minepi.com/pi-sdk.js"></script>
@@ -778,7 +778,7 @@
         }finally{ piBusy = false; }
       }
       $("#userPill").addEventListener("click", signInWithPi);
-      signInWithPi();
+      setUser(state.lang==="ar" ? "سجّل دخول Pi" : "Sign in with Pi", false);
 
       /* ================= Init ================= */
       SEED.forEach(function(e){ e.sample=true; });
