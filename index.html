@@ -1,0 +1,770 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Dubai Events Explorer</title>
+    <script src="https://sdk.minepi.com/pi-sdk.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Noto+Kufi+Arabic:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root{
+        --bg:#F2F7F8; --surface:#FFFFFF; --surface2:#EAF2F3;
+        --ink:#0E2A33; --muted:#5A7280; --line:#D9E6E9;
+        --teal:#0B7A75; --teal-dark:#065E5A; --teal-soft:#DDF0EE;
+        --gold:#C08A2D; --gold-soft:#F7ECD2; --gold-ink:#7A5510;
+        --danger:#B3261E;
+        --shadow:0 10px 28px rgba(10,50,60,.10);
+        --radius:20px;
+        color-scheme: light dark;
+      }
+      @media (prefers-color-scheme: dark){
+        :root{
+          --bg:#08181F; --surface:#10262F; --surface2:#16323D;
+          --ink:#EAF4F5; --muted:#9DB8C0; --line:#1E3D49;
+          --teal:#2FB3AB; --teal-dark:#7FD8D1; --teal-soft:#123B3D;
+          --gold:#E3B95C; --gold-soft:#2E2A14; --gold-ink:#F0D48A;
+          --shadow:0 10px 28px rgba(0,0,0,.35);
+        }
+      }
+      *{box-sizing:border-box}
+      html{scroll-behavior:smooth}
+      body{
+        margin:0; background:var(--bg); color:var(--ink);
+        font-family:"Plus Jakarta Sans","Noto Kufi Arabic",system-ui,-apple-system,"Segoe UI",sans-serif;
+        padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px));
+        -webkit-tap-highlight-color:transparent;
+      }
+      [dir="rtl"] body, body.rtl{font-family:"Noto Kufi Arabic","Plus Jakarta Sans",system-ui,sans-serif}
+      button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]),textarea{ min-height:2.75rem; }
+      button{font-family:inherit; cursor:pointer}
+      input,select,textarea{font-family:inherit}
+      a{color:var(--teal)}
+      .wrap{max-width:1080px;margin:0 auto;padding:0 16px 48px}
+
+      /* ---------- Top bar ---------- */
+      .topbar{
+        position:sticky; top:0; z-index:40;
+        background:color-mix(in srgb, var(--bg) 88%, transparent);
+        backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px);
+        border-bottom:1px solid var(--line);
+      }
+      .topbar-in{max-width:1080px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:10px}
+      .brand{display:flex;align-items:center;gap:10px;min-width:0}
+      .brand-mark{width:40px;height:40px;border-radius:12px;flex:0 0 auto;background:linear-gradient(135deg,var(--teal),#0A4F5C);display:grid;place-items:center}
+      .brand-mark svg{width:24px;height:24px}
+      .brand b{font-size:1rem;line-height:1.15;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .brand small{color:var(--muted);font-size:.72rem;display:block}
+      .topbar .spacer{flex:1}
+      .user-pill{display:flex;align-items:center;gap:7px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 12px;font-size:.8rem;font-weight:600;max-width:46vw}
+      .user-pill .dot{width:9px;height:9px;border-radius:50%;background:#C4CED2;flex:0 0 auto}
+      .user-pill.on .dot{background:#2EAF6A}
+      .user-pill span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+      .lang-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:8px 16px;font-weight:800;font-size:.88rem;min-height:2.75rem}
+      @media(max-width:560px){
+        .topbar-in{gap:7px;padding:9px 12px}
+        .brand-mark{width:34px;height:34px;border-radius:10px}
+        .brand-mark svg{width:20px;height:20px}
+        .brand b{font-size:.82rem;white-space:normal;line-height:1.2}
+        .brand small{display:none}
+        .user-pill{max-width:30vw;padding:5px 9px;font-size:.72rem}
+        .lang-btn{padding:7px 11px;font-size:.8rem}
+        .tabs{top:55px}
+        .tab{font-size:.78rem;gap:5px;padding:9px 3px}
+        .tab svg{width:16px;height:16px}
+      }
+
+      /* ---------- Hero ---------- */
+      .hero{margin-top:18px;border-radius:26px;overflow:hidden;position:relative;color:#fff;
+        background:linear-gradient(120deg,#063B47 0%,#0B7A75 55%,#12A594 100%);box-shadow:var(--shadow)}
+      .hero-in{padding:26px 22px 0;position:relative;z-index:2}
+      .hero h1{margin:0 0 8px;font-size:clamp(1.55rem,5.4vw,2.4rem);font-weight:800;line-height:1.2;max-width:22ch}
+      .hero p{margin:0;max-width:52ch;font-size:.98rem;line-height:1.6;color:#D9F2EF}
+      .hero .domain{display:inline-block;margin-top:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;font-size:.85rem;letter-spacing:.02em}
+      .skyline{display:block;width:100%;height:74px;margin-top:14px}
+      .sample-note{margin:14px 2px 0;background:var(--gold-soft);color:var(--gold-ink);border-radius:14px;padding:11px 14px;font-size:.86rem;line-height:1.55;font-weight:600}
+
+      /* ---------- Nav tabs ---------- */
+      .tabs{position:sticky;top:63px;z-index:39;display:flex;gap:8px;padding:12px 0 4px;background:var(--bg)}
+      .tab{flex:1;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:14px;padding:10px 6px;font-weight:700;font-size:.88rem;display:flex;align-items:center;justify-content:center;gap:7px;min-height:3rem}
+      .tab svg{width:18px;height:18px;flex:0 0 auto}
+      .tab[aria-selected="true"]{background:var(--teal);border-color:var(--teal);color:#fff}
+      .tab .count{background:var(--gold);color:#fff;border-radius:999px;font-size:.72rem;padding:1px 8px;font-weight:800}
+      .tab[aria-selected="true"] .count{background:#fff;color:var(--teal-dark)}
+
+      /* ---------- Search & chips ---------- */
+      .search-row{margin-top:14px;display:flex;gap:10px}
+      .search-box{flex:1;display:flex;align-items:center;gap:9px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:0 14px}
+      .search-box svg{width:20px;height:20px;flex:0 0 auto;color:var(--muted)}
+      .search-box input{flex:1;border:0;background:transparent;color:var(--ink);font-size:1rem;padding:13px 0;outline:none;min-width:0}
+      .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+      .chip{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:9px 16px;font-weight:700;font-size:.88rem;min-height:2.75rem;display:inline-flex;align-items:center;gap:7px}
+      .chip .cdot{width:9px;height:9px;border-radius:50%}
+      .chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+      /* ---------- Cards ---------- */
+      .section-head{display:flex;align-items:baseline;gap:10px;margin:26px 2px 12px}
+      .section-head h2{margin:0;font-size:1.22rem;font-weight:800}
+      .section-head span{color:var(--muted);font-size:.85rem;font-weight:600}
+      .grid{display:grid;grid-template-columns:1fr;gap:16px}
+      @media(min-width:620px){.grid{grid-template-columns:1fr 1fr}}
+      @media(min-width:960px){.grid{grid-template-columns:1fr 1fr 1fr}}
+      .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);display:flex;flex-direction:column;text-align:start}
+      .card-cover{height:92px;position:relative;display:flex;align-items:flex-end;padding:12px 14px;color:#fff}
+      .card-cover svg.deco{position:absolute;inset-inline-end:10px;top:10px;width:44px;height:44px;opacity:.35}
+      .cat-tag{background:rgba(0,0,0,.28);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:4px 11px;font-size:.76rem;font-weight:800;letter-spacing:.02em}
+      .sample-tag{position:absolute;top:12px;inset-inline-start:14px;background:#FFF3D6;color:#7A5510;border-radius:999px;padding:4px 11px;font-size:.72rem;font-weight:800}
+      .community-tag{position:absolute;top:12px;inset-inline-start:14px;background:#E2F3E4;color:#1E6B34;border-radius:999px;padding:4px 11px;font-size:.72rem;font-weight:800}
+      .card-body{padding:15px 16px 16px;display:flex;flex-direction:column;gap:9px;flex:1}
+      .card h3{margin:0;font-size:1.06rem;line-height:1.35;font-weight:800}
+      .meta{display:flex;flex-wrap:wrap;gap:6px 14px;color:var(--muted);font-size:.86rem;font-weight:600}
+      .meta span{display:inline-flex;align-items:center;gap:6px}
+      .meta svg{width:16px;height:16px;flex:0 0 auto}
+      .card .desc{color:var(--muted);font-size:.9rem;line-height:1.6;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+      .card-actions{margin-top:auto;display:flex;gap:8px;padding-top:6px}
+      .btn{border:0;border-radius:13px;padding:11px 14px;font-weight:800;font-size:.9rem;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:3rem}
+      .btn svg{width:18px;height:18px}
+      .btn-primary{background:var(--teal);color:#fff;flex:1}
+      .btn-ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line)}
+      .btn-fav{background:var(--surface2);color:var(--ink);border:1px solid var(--line);width:3rem;padding:11px 0;flex:0 0 auto}
+      .btn-fav.saved{background:var(--gold-soft);border-color:var(--gold);color:var(--gold-ink)}
+      .countdown{display:inline-flex;align-items:center;gap:6px;background:var(--teal-soft);color:var(--teal-dark);border-radius:999px;padding:5px 12px;font-size:.8rem;font-weight:800;align-self:flex-start}
+      @media (prefers-color-scheme: dark){ .countdown{color:#9FE8E1} }
+      .countdown.today{background:var(--gold-soft);color:var(--gold-ink)}
+      .countdown.past{background:var(--surface2);color:var(--muted)}
+      .empty{background:var(--surface);border:1.5px dashed var(--line);border-radius:var(--radius);padding:30px 20px;text-align:center;color:var(--muted)}
+      .empty b{color:var(--ink);display:block;font-size:1.02rem;margin-bottom:6px}
+      .empty p{margin:0;line-height:1.6;font-size:.92rem}
+
+      /* ---------- Detail overlay ---------- */
+      .overlay{position:fixed;inset:0;z-index:80;background:rgba(4,24,30,.55);display:none;align-items:flex-end;justify-content:center}
+      .overlay.open{display:flex}
+      .sheet{background:var(--bg);width:100%;max-width:640px;max-height:92vh;overflow:auto;border-radius:26px 26px 0 0;padding-bottom:max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px))}
+      @media(min-width:700px){.overlay{align-items:center;padding:20px}.sheet{border-radius:26px}}
+      .sheet-cover{height:130px;position:relative;color:#fff;display:flex;align-items:flex-end;padding:16px}
+      .sheet-in{padding:18px 20px 26px}
+      .sheet h2{margin:0 0 10px;font-size:1.4rem;line-height:1.3}
+      .sheet .desc-full{color:var(--muted);line-height:1.75;font-size:.97rem;margin:12px 0}
+      .detail-rows{display:grid;gap:10px;margin:14px 0}
+      .detail-row{display:flex;gap:11px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-weight:600;font-size:.94rem}
+      .detail-row svg{width:19px;height:19px;color:var(--teal);flex:0 0 auto}
+      .detail-row small{display:block;color:var(--muted);font-weight:600;font-size:.76rem}
+      .sheet-actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:16px}
+      .sheet-actions .btn{flex:1;min-width:130px}
+      .close-x{position:absolute;top:12px;inset-inline-end:12px;width:2.75rem;height:2.75rem;border-radius:50%;border:0;background:rgba(0,0,0,.32);color:#fff;font-size:1.15rem;display:grid;place-items:center}
+
+      /* ---------- Forms ---------- */
+      .panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:20px 18px;margin-top:16px}
+      .panel h2{margin:0 0 6px;font-size:1.25rem}
+      .panel .sub{color:var(--muted);margin:0 0 16px;line-height:1.6;font-size:.93rem}
+      .field{margin-bottom:14px}
+      .field label{display:block;font-weight:700;font-size:.9rem;margin-bottom:7px}
+      .field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:13px;background:var(--bg);color:var(--ink);padding:12px 14px;font-size:1rem;outline:none}
+      .field textarea{min-height:110px;resize:vertical;line-height:1.6}
+      .field input:focus,.field select:focus,.field textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px var(--teal-soft)}
+      .field .err{color:var(--danger);font-size:.82rem;font-weight:700;margin-top:5px;display:none}
+      .field.invalid input,.field.invalid select,.field.invalid textarea{border-color:var(--danger)}
+      .field.invalid .err{display:block}
+      .form-grid{display:grid;gap:0}
+      @media(min-width:640px){.form-grid{grid-template-columns:1fr 1fr;gap:0 14px}}
+      .btn-submit{width:100%;background:var(--teal);color:#fff;font-size:1rem;padding:14px}
+      .ok-box{display:none;background:var(--teal-soft);border-radius:14px;padding:14px 16px;font-weight:700;line-height:1.6;margin-bottom:16px}
+      .ok-box.show{display:block}
+
+      /* ---------- About ---------- */
+      .about-list{display:grid;gap:12px;margin-top:14px}
+      .about-item{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;gap:13px;align-items:flex-start}
+      .about-item .ic{width:44px;height:44px;border-radius:13px;background:var(--teal-soft);display:grid;place-items:center;flex:0 0 auto}
+      .about-item .ic svg{width:22px;height:22px;color:var(--teal)}
+      .about-item b{display:block;margin-bottom:4px}
+      .about-item p{margin:0;color:var(--muted);line-height:1.65;font-size:.92rem}
+      .domain-card{margin-top:16px;background:linear-gradient(120deg,#063B47,#0B7A75);color:#fff;border-radius:var(--radius);padding:20px}
+      .domain-card b{font-size:1.15rem}
+      .domain-card p{color:#D9F2EF;line-height:1.7;margin:8px 0 0;font-size:.93rem}
+
+      .view{display:none}
+      .view.active{display:block}
+      footer{margin-top:36px;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.7;padding:0 10px}
+
+      /* ---------- Toast ---------- */
+      .toast{position:fixed;left:50%;transform:translateX(-50%) translateY(20px);bottom:calc(18px + max(env(safe-area-inset-bottom,0px), var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:12px 20px;border-radius:999px;font-weight:700;font-size:.9rem;opacity:0;pointer-events:none;transition:.25s;z-index:120;max-width:92vw;text-align:center;box-shadow:var(--shadow)}
+      .toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+      @media (prefers-reduced-motion: reduce){ *{transition:none !important; scroll-behavior:auto !important} }
+    </style>
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-in">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#FFD98A" stroke-width="1.8" stroke-linecap="round"><path d="M4 20V10m0 10h16M4 20h16M8 20v-7m4 7V6m4 14v-9m4 9v-5"/><path d="M12 6l1.2-2.4L15.6 5 14 6.6 15 9H9l1-2.4L8.4 5l2.4-1.4z" fill="#FFD98A" stroke="none"/></svg>
+          </div>
+          <div>
+            <b data-i18n="appName">Dubai Events Explorer</b>
+            <small>dubaievents.pi</small>
+          </div>
+        </div>
+        <div class="spacer"></div>
+        <div class="user-pill" id="userPill"><span class="dot"></span><span id="userLabel">Guest</span></div>
+        <button class="lang-btn" id="langBtn" type="button">العربية</button>
+      </div>
+    </header>
+
+    <div class="wrap">
+      <section class="hero">
+        <div class="hero-in">
+          <h1 data-i18n="heroTitle">Discover what's on in Dubai</h1>
+          <p data-i18n="heroSub">Exhibitions, concerts, sports, family days, business meetups and food events — explore by area and category, save your favorites, and share them with friends.</p>
+          <span class="domain">dubaievents.pi</span>
+        </div>
+        <svg class="skyline" viewBox="0 0 1200 90" preserveAspectRatio="none" aria-hidden="true">
+          <path fill="rgba(3,32,40,.45)" d="M0,90 L0,62 L60,62 L60,44 L95,44 L95,62 L150,62 L150,30 L168,30 L168,62 L230,62 L230,50 L300,50 L300,90 Z M340,90 L340,58 L400,58 L400,18 L408,18 L408,6 L414,6 L414,18 L422,18 L422,58 L480,58 L480,90 Z M520,90 L520,40 L545,40 L545,26 L560,26 L560,40 L610,40 L610,66 L680,66 L680,90 Z M720,90 L720,34 L760,34 L760,52 L820,52 L820,90 Z M860,90 L860,56 L930,56 L930,38 L985,38 L985,90 Z M1020,90 L1020,48 L1075,48 L1075,28 L1105,28 L1105,48 L1200,48 L1200,90 Z"/>
+        </svg>
+      </section>
+      <div class="sample-note" data-i18n="sampleNote">Sample events for discovery: dates and details are examples — please confirm with the organizer before you go. This app is free and does not sell tickets.</div>
+
+      <nav class="tabs" role="tablist" aria-label="Main">
+        <button class="tab" role="tab" data-view="home" aria-selected="true" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h14V10"/></svg>
+          <span data-i18n="tabHome">Home</span>
+        </button>
+        <button class="tab" role="tab" data-view="favorites" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 21s-7.5-4.6-10-9.3C.4 8.6 2.3 5 5.7 5c2 0 3.4 1.1 4.3 2.4h4C15 6.1 16.4 5 18.4 5c3.4 0 5.3 3.6 3.6 6.7C19.5 16.4 12 21 12 21z" transform="scale(.92) translate(1,0)"/></svg>
+          <span data-i18n="tabFavs">Favorites</span><span class="count" id="favCount" hidden>0</span>
+        </button>
+        <button class="tab" role="tab" data-view="add" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+          <span data-i18n="tabAdd">Add Event</span>
+        </button>
+        <button class="tab" role="tab" data-view="about" aria-selected="false" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+          <span data-i18n="tabAbout">About</span>
+        </button>
+      </nav>
+
+      <!-- ============ HOME ============ -->
+      <main class="view active" id="view-home">
+        <div class="search-row">
+          <div class="search-box">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <input id="searchInput" type="search" data-i18n-ph="searchPh" placeholder="Search events, categories, areas…" autocomplete="off" />
+          </div>
+        </div>
+        <div class="chips" id="chips"></div>
+
+        <div class="section-head"><h2 data-i18n="secEvents">Events in Dubai</h2><span id="eventsCount"></span></div>
+        <div class="grid" id="eventsGrid"></div>
+        <div class="empty" id="eventsEmpty" hidden>
+          <b data-i18n="noResultsT">No events found</b>
+          <p data-i18n="noResultsP">Try a different search word or category.</p>
+        </div>
+
+        <div class="section-head"><h2 data-i18n="secCommunity">Community Events</h2><span id="communityCount"></span></div>
+        <div class="grid" id="communityGrid"></div>
+        <div class="empty" id="communityEmpty">
+          <b data-i18n="noCommunityT">No community events yet</b>
+          <p data-i18n="noCommunityP">Be the first to add one — use the Add Event tab. Your event is saved on this device and shown here.</p>
+        </div>
+      </main>
+
+      <!-- ============ FAVORITES ============ -->
+      <main class="view" id="view-favorites">
+        <div class="section-head"><h2 data-i18n="secFavs">My Favorites</h2><span id="favHeadCount"></span></div>
+        <div class="grid" id="favGrid"></div>
+        <div class="empty" id="favEmpty">
+          <b data-i18n="noFavT">Nothing saved yet</b>
+          <p data-i18n="noFavP">Tap the heart on any event to save it here, with a countdown to its day.</p>
+        </div>
+      </main>
+
+      <!-- ============ ADD EVENT ============ -->
+      <main class="view" id="view-add">
+        <div class="panel">
+          <h2 data-i18n="addTitle">Add a community event</h2>
+          <p class="sub" data-i18n="addSub">Share an event happening in Dubai. It will be saved on this device and shown under Community Events on the Home page.</p>
+          <div class="ok-box" id="addOk"></div>
+          <form id="addForm" novalidate>
+            <div class="field" data-req>
+              <label for="fTitle" data-i18n="fTitle">Event title</label>
+              <input id="fTitle" type="text" maxlength="90" />
+              <div class="err" data-i18n="errReq">This field is required.</div>
+            </div>
+            <div class="form-grid">
+              <div class="field" data-req>
+                <label for="fCat" data-i18n="fCat">Category</label>
+                <select id="fCat"></select>
+                <div class="err" data-i18n="errReq">This field is required.</div>
+              </div>
+              <div class="field" data-req>
+                <label for="fDate" data-i18n="fDate">Date</label>
+                <input id="fDate" type="date" />
+                <div class="err" data-i18n="errReq">This field is required.</div>
+              </div>
+            </div>
+            <div class="field" data-req>
+              <label for="fArea" data-i18n="fArea">Dubai area</label>
+              <input id="fArea" type="text" list="areaList" maxlength="50" data-i18n-ph="areaPh" placeholder="e.g. Dubai Marina" />
+              <datalist id="areaList"></datalist>
+              <div class="err" data-i18n="errReq">This field is required.</div>
+            </div>
+            <div class="field" data-req>
+              <label for="fOrg" data-i18n="fOrg">Organizer</label>
+              <input id="fOrg" type="text" maxlength="60" />
+              <div class="err" data-i18n="errReq">This field is required.</div>
+            </div>
+            <div class="field" data-req>
+              <label for="fDesc" data-i18n="fDesc">Description</label>
+              <textarea id="fDesc" maxlength="600"></textarea>
+              <div class="err" data-i18n="errReq">This field is required.</div>
+            </div>
+            <button class="btn btn-submit" type="submit" data-i18n="fSubmit">Add event</button>
+          </form>
+        </div>
+      </main>
+
+      <!-- ============ ABOUT ============ -->
+      <main class="view" id="view-about">
+        <div class="panel">
+          <h2 data-i18n="aboutTitle">About Dubai Events Explorer</h2>
+          <p class="sub" data-i18n="aboutSub">A free discovery guide for things to do in Dubai — built for the Pi community at dubaievents.pi.</p>
+          <div class="about-list">
+            <div class="about-item">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></div>
+              <div><b data-i18n="ab1T">Discover</b><p data-i18n="ab1P">Browse events by category and Dubai area, and search by name, category or neighborhood.</p></div>
+            </div>
+            <div class="about-item">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19.5 12.6L12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4z"/></svg></div>
+              <div><b data-i18n="ab2T">Save favorites</b><p data-i18n="ab2P">Keep the events you like in My Favorites, with a live countdown to each event day. Favorites stay saved on this device.</p></div>
+            </div>
+            <div class="about-item">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></div>
+              <div><b data-i18n="ab3T">Add community events</b><p data-i18n="ab3P">Know something happening in Dubai? Add it and it appears under Community Events on this device.</p></div>
+            </div>
+            <div class="about-item">
+              <div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M12 11v5"/></svg></div>
+              <div><b data-i18n="ab4T">Please note</b><p data-i18n="ab4P">Events shown here include clearly labeled samples. Always confirm the date, place and details with the organizer before going. This app is for free discovery only — it does not sell tickets.</p></div>
+            </div>
+          </div>
+          <div class="domain-card">
+            <b>dubaievents.pi</b>
+            <p data-i18n="domainP">Dubai Events Explorer is the app linked to the dubaievents.pi domain. Open it in Pi Browser and sign in with Pi to see your username — or keep exploring as a guest anywhere else.</p>
+          </div>
+        </div>
+      </main>
+
+      <footer>
+        <span data-i18n="foot1">Dubai Events Explorer · dubaievents.pi · Free event discovery</span><br />
+        <span data-i18n="foot2">Sample events are examples — always confirm details with the organizer.</span>
+      </footer>
+    </div>
+
+    <!-- ============ DETAIL ============ -->
+    <div class="overlay" id="overlay" role="dialog" aria-modal="true">
+      <div class="sheet" id="sheet"></div>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      /* ================= Data ================= */
+      var CATS = {
+        exhibitions:{color:"#7C5CBF", grad:"linear-gradient(120deg,#5B3FA8,#8B6FD8)", en:"Exhibitions", ar:"معارض"},
+        concerts:{color:"#C2437E", grad:"linear-gradient(120deg,#9C2B5F,#D4588F)", en:"Concerts", ar:"حفلات"},
+        sports:{color:"#1E7F4F", grad:"linear-gradient(120deg,#14663D,#2FA366)", en:"Sports", ar:"رياضة"},
+        family:{color:"#D97706", grad:"linear-gradient(120deg,#B45F04,#EE9A2E)", en:"Family", ar:"عائلي"},
+        business:{color:"#2563A8", grad:"linear-gradient(120deg,#1B4E86,#3B82C4)", en:"Business", ar:"أعمال"},
+        food:{color:"#C0452F", grad:"linear-gradient(120deg,#9C3520,#DE6A4A)", en:"Food", ar:"طعام"}
+      };
+      var AREAS = [
+        ["Downtown Dubai","وسط مدينة دبي"],["Dubai Marina","دبي مارينا"],["JBR","جي بي آر"],
+        ["Expo City Dubai","إكسبو سيتي دبي"],["Festival City","فيستيفال سيتي"],["Business Bay","الخليج التجاري"],
+        ["JLT","أبراج بحيرات جميرا"],["Deira","ديرة"],["Palm Jumeirah","نخلة جميرا"],
+        ["Alserkal Avenue","السركال أفنيو"],["DIFC","مركز دبي المالي"],["Global Village","القرية العالمية"],
+        ["Zabeel Park","حديقة زعبيل"],["Oud Metha","عود ميثاء"]
+      ];
+      function areaName(en){ if(state.lang==="ar"){ for(var i=0;i<AREAS.length;i++){ if(AREAS[i][0]===en) return AREAS[i][1]; } } return en; }
+
+      var SEED = [
+        {id:"s1", cat:"exhibitions", area:"Alserkal Avenue", date:"2026-12-20", org:"Alserkal Arts (sample)",
+         tEn:"Desert Light Art Exhibition", tAr:"معرض فن ضوء الصحراء",
+         dEn:"Contemporary art inspired by desert light and shadow, with works by regional artists, guided walk-throughs and an evening photography corner.",
+         dAr:"فن معاصر مستوحى من ضوء الصحراء وظلالها، مع أعمال لفنانين من المنطقة وجولات إرشادية وركن للتصوير في المساء."},
+        {id:"s2", cat:"exhibitions", area:"Expo City Dubai", date:"2027-01-09", org:"Expo City (sample)",
+         tEn:"Future Tech & Innovation Expo", tAr:"معرض التقنية والابتكار المستقبلي",
+         dEn:"A showcase of smart-city ideas, robotics demos and startup pavilions. Great for curious minds and families who love new technology.",
+         dAr:"عرض لأفكار المدن الذكية وعروض الروبوتات وأجنحة الشركات الناشئة. مناسب للفضوليين والعائلات التي تحب التقنية الجديدة."},
+        {id:"s3", cat:"concerts", area:"Dubai Marina", date:"2026-12-26", org:"Marina Promenade (sample)",
+         tEn:"Marina Nights Live Music", tAr:"ليالي المارينا للموسيقى الحية",
+         dEn:"An open-air evening of live bands by the water — pop, jazz and Arabic fusion sets with food stalls along the promenade.",
+         dAr:"أمسية موسيقية حية في الهواء الطلق على الواجهة المائية — فرق بوب وجاز ودمج عربي مع أكشاك طعام على الممشى."},
+        {id:"s4", cat:"concerts", area:"Festival City", date:"2027-01-15", org:"Festival Arena (sample)",
+         tEn:"Golden Dunes Outdoor Concert", tAr:"حفل الكثبان الذهبية الخارجي",
+         dEn:"A big outdoor concert night with regional stars, a light show over the bay and a family seating zone.",
+         dAr:"ليلة حفلات خارجية كبيرة مع نجوم من المنطقة وعرض أضواء فوق الخليج ومنطقة جلوس للعائلات."},
+        {id:"s5", cat:"sports", area:"JBR", date:"2026-12-19", org:"Beach Runners Club (sample)",
+         tEn:"Sunrise Beach Run", tAr:"جري شروق الشمس على الشاطئ",
+         dEn:"A friendly 3K and 5K sunrise run along The Beach at JBR. All levels welcome — arrive early for warm-up and registration.",
+         dAr:"جري ودي لمسافة 3 و5 كيلومترات عند الشروق على شاطئ جي بي آر. كل المستويات مرحب بها — احضر مبكرًا للإحماء والتسجيل."},
+        {id:"s6", cat:"sports", area:"JLT", date:"2027-01-03", org:"JLT Community Sports (sample)",
+         tEn:"Harbour Football Fans Meetup", tAr:"لقاء مشجعي كرة القدم",
+         dEn:"A casual five-a-side kickabout and fans meetup at the JLT community pitch. Bring trainers and a water bottle.",
+         dAr:"مباراة خماسية ودية ولقاء للمشجعين في ملعب أبراج بحيرات جميرا المجتمعي. أحضر حذاء رياضيًا وزجاجة ماء."},
+        {id:"s7", cat:"family", area:"Zabeel Park", date:"2026-12-25", org:"Parks Community (sample)",
+         tEn:"Family Fun Day at the Park", tAr:"يوم عائلي ممتع في الحديقة",
+         dEn:"Games, storytelling circles, face painting and picnic lawns — a relaxed full day out for kids and parents.",
+         dAr:"ألعاب وحلقات حكايات ورسم على الوجوه ومساحات للنزهات — يوم كامل مريح للأطفال والأهل."},
+        {id:"s8", cat:"family", area:"Oud Metha", date:"2027-01-10", org:"Children's City (sample)",
+         tEn:"Kids Science Discovery Day", tAr:"يوم اكتشاف العلوم للأطفال",
+         dEn:"Hands-on experiments, planetarium shows and build-your-own rocket workshops for young scientists.",
+         dAr:"تجارب عملية وعروض قبة سماوية وورش بناء صواريخ للعلماء الصغار."},
+        {id:"s9", cat:"business", area:"DIFC", date:"2026-12-22", org:"DIFC Founders Circle (sample)",
+         tEn:"Startups & Founders Networking", tAr:"لقاء الشركات الناشئة والمؤسسين",
+         dEn:"An evening meetup for founders and freelancers: short talks, open networking and coffee. Bring your ideas, not a sales pitch.",
+         dAr:"لقاء مسائي للمؤسسين والمستقلين: كلمات قصيرة وتواصل مفتوح وقهوة. أحضر أفكارك لا عرض مبيعات."},
+        {id:"s10", cat:"business", area:"Business Bay", date:"2027-01-12", org:"Bay Business Hub (sample)",
+         tEn:"E-commerce Growth Workshop", tAr:"ورشة نمو التجارة الإلكترونية",
+         dEn:"A practical half-day workshop on online stores, delivery and social selling for small businesses in the UAE.",
+         dAr:"ورشة عملية نصف يوم عن المتاجر الإلكترونية والتوصيل والبيع عبر التواصل الاجتماعي للمشاريع الصغيرة في الإمارات."},
+        {id:"s11", cat:"food", area:"Deira", date:"2026-12-27", org:"Old Dubai Walks (sample)",
+         tEn:"Old Dubai Street Food Walk", tAr:"جولة طعام شوارع دبي القديمة",
+         dEn:"A guided evening walk through Deira's lanes tasting shawarma, luqaimat, karak and more — come hungry.",
+         dAr:"جولة مسائية إرشادية في أزقة ديرة لتذوق الشاورما واللقيمات والكرك وغيرها — تعال جائعًا."},
+        {id:"s12", cat:"food", area:"Global Village", date:"2027-01-17", org:"Global Village (sample)",
+         tEn:"Global Flavours Food Festival", tAr:"مهرجان النكهات العالمية",
+         dEn:"Street food from dozens of countries in one place, with cooking demos and live entertainment between the pavilions.",
+         dAr:"طعام شوارع من عشرات الدول في مكان واحد، مع عروض طبخ وترفيه حي بين الأجنحة."}
+      ];
+
+      /* ================= i18n ================= */
+      var I18N = {
+        en:{appName:"Dubai Events Explorer", guest:"Guest", signedAs:"Signed in",
+          heroTitle:"Discover what's on in Dubai",
+          heroSub:"Exhibitions, concerts, sports, family days, business meetups and food events — explore by area and category, save your favorites, and share them with friends.",
+          sampleNote:"Sample events for discovery: dates and details are examples — please confirm with the organizer before you go. This app is free and does not sell tickets.",
+          tabHome:"Home", tabFavs:"Favorites", tabAdd:"Add Event", tabAbout:"About",
+          searchPh:"Search events, categories, areas…",
+          secEvents:"Events in Dubai", secCommunity:"Community Events", secFavs:"My Favorites",
+          noResultsT:"No events found", noResultsP:"Try a different search word or category.",
+          noCommunityT:"No community events yet", noCommunityP:"Be the first to add one — use the Add Event tab. Your event is saved on this device and shown here.",
+          noFavT:"Nothing saved yet", noFavP:"Tap the heart on any event to save it here, with a countdown to its day.",
+          all:"All", sample:"Sample", community:"Community",
+          details:"Details", saveFav:"Save to Favorites", savedFav:"Saved", share:"Share",
+          organizer:"Organizer", dateL:"Date", areaL:"Area", catL:"Category",
+          inDays:function(n){return n===0?"Today!":(n===1?"Tomorrow":"In "+n+" days");},
+          passed:"Date passed", eventsWord:"events", eventWord:"event",
+          copied:"Copied — share it anywhere", shareFail:"Could not copy automatically",
+          addTitle:"Add a community event", addSub:"Share an event happening in Dubai. It will be saved on this device and shown under Community Events on the Home page.",
+          fTitle:"Event title", fCat:"Category", fDate:"Date", fArea:"Dubai area", fOrg:"Organizer", fDesc:"Description", fSubmit:"Add event",
+          areaPh:"e.g. Dubai Marina", errReq:"This field is required.",
+          addOk:"Your event was added! Find it under Community Events on the Home page.",
+          removedFav:"Removed from favorites", addedFav:"Saved to favorites",
+          aboutTitle:"About Dubai Events Explorer",
+          aboutSub:"A free discovery guide for things to do in Dubai — built for the Pi community at dubaievents.pi.",
+          ab1T:"Discover", ab1P:"Browse events by category and Dubai area, and search by name, category or neighborhood.",
+          ab2T:"Save favorites", ab2P:"Keep the events you like in My Favorites, with a live countdown to each event day. Favorites stay saved on this device.",
+          ab3T:"Add community events", ab3P:"Know something happening in Dubai? Add it and it appears under Community Events on this device.",
+          ab4T:"Please note", ab4P:"Events shown here include clearly labeled samples. Always confirm the date, place and details with the organizer before going. This app is for free discovery only — it does not sell tickets.",
+          domainP:"Dubai Events Explorer is the app linked to the dubaievents.pi domain. Open it in Pi Browser and sign in with Pi to see your username — or keep exploring as a guest anywhere else.",
+          foot1:"Dubai Events Explorer · dubaievents.pi · Free event discovery",
+          foot2:"Sample events are examples — always confirm details with the organizer.",
+          confirmNote:"Please confirm the date and details with the organizer before you go.",
+          close:"Close"},
+        ar:{appName:"مستكشف فعاليات دبي", guest:"زائر", signedAs:"مسجل باسم",
+          heroTitle:"اكتشف ما يحدث في دبي",
+          heroSub:"معارض وحفلات ورياضة وأيام عائلية ولقاءات أعمال وفعاليات طعام — استكشف حسب المنطقة والفئة، واحفظ مفضلتك وشاركها مع أصدقائك.",
+          sampleNote:"فعاليات تجريبية للاكتشاف: التواريخ والتفاصيل أمثلة — يرجى التأكد من المنظم قبل الذهاب. هذا التطبيق مجاني ولا يبيع تذاكر.",
+          tabHome:"الرئيسية", tabFavs:"المفضلة", tabAdd:"أضف فعالية", tabAbout:"حول",
+          searchPh:"ابحث عن فعالية أو فئة أو منطقة…",
+          secEvents:"فعاليات في دبي", secCommunity:"فعاليات المجتمع", secFavs:"مفضلتي",
+          noResultsT:"لا توجد فعاليات", noResultsP:"جرّب كلمة بحث أو فئة مختلفة.",
+          noCommunityT:"لا توجد فعاليات مجتمع بعد", noCommunityP:"كن أول من يضيف واحدة — استخدم تبويب «أضف فعالية». تُحفظ فعاليتك على هذا الجهاز وتظهر هنا.",
+          noFavT:"لا شيء محفوظ بعد", noFavP:"اضغط القلب على أي فعالية لحفظها هنا مع عدّاد تنازلي ليومها.",
+          all:"الكل", sample:"تجريبي", community:"مجتمع",
+          details:"التفاصيل", saveFav:"حفظ في المفضلة", savedFav:"محفوظة", share:"مشاركة",
+          organizer:"المنظم", dateL:"التاريخ", areaL:"المنطقة", catL:"الفئة",
+          inDays:function(n){return n===0?"اليوم!":(n===1?"غدًا":"بعد "+n+" يوم");},
+          passed:"انتهى التاريخ", eventsWord:"فعالية", eventWord:"فعالية",
+          copied:"تم النسخ — شاركه في أي مكان", shareFail:"تعذّر النسخ تلقائيًا",
+          addTitle:"أضف فعالية مجتمع", addSub:"شارك فعالية تقام في دبي. ستُحفظ على هذا الجهاز وتظهر ضمن فعاليات المجتمع في الصفحة الرئيسية.",
+          fTitle:"عنوان الفعالية", fCat:"الفئة", fDate:"التاريخ", fArea:"منطقة دبي", fOrg:"المنظم", fDesc:"الوصف", fSubmit:"إضافة الفعالية",
+          areaPh:"مثال: دبي مارينا", errReq:"هذا الحقل مطلوب.",
+          addOk:"تمت إضافة فعاليتك! ستجدها ضمن فعاليات المجتمع في الصفحة الرئيسية.",
+          removedFav:"أُزيلت من المفضلة", addedFav:"حُفظت في المفضلة",
+          aboutTitle:"حول مستكشف فعاليات دبي",
+          aboutSub:"دليل مجاني لاكتشاف الأنشطة في دبي — صُنع لمجتمع Pi على dubaievents.pi.",
+          ab1T:"اكتشف", ab1P:"تصفح الفعاليات حسب الفئة ومنطقة دبي، وابحث بالاسم أو الفئة أو الحي.",
+          ab2T:"احفظ المفضلة", ab2P:"احتفظ بالفعاليات التي تعجبك في «مفضلتي» مع عدّاد تنازلي مباشر ليوم كل فعالية. تبقى المفضلة محفوظة على هذا الجهاز.",
+          ab3T:"أضف فعاليات المجتمع", ab3P:"تعرف فعالية تقام في دبي؟ أضفها وستظهر ضمن فعاليات المجتمع على هذا الجهاز.",
+          ab4T:"يرجى ملاحظة", ab4P:"تشمل الفعاليات المعروضة هنا نماذج تجريبية موسومة بوضوح. تأكد دائمًا من التاريخ والمكان والتفاصيل مع المنظم قبل الذهاب. هذا التطبيق للاكتشاف المجاني فقط — ولا يبيع تذاكر.",
+          domainP:"مستكشف فعاليات دبي هو التطبيق المرتبط بدومين dubaievents.pi. افتحه في متصفح Pi وسجّل الدخول بـ Pi لرؤية اسم المستخدم — أو تابع الاستكشاف كزائر في أي مكان آخر.",
+          foot1:"مستكشف فعاليات دبي · dubaievents.pi · اكتشاف مجاني للفعاليات",
+          foot2:"الفعاليات التجريبية أمثلة — تأكد دائمًا من التفاصيل مع المنظم.",
+          confirmNote:"يرجى التأكد من التاريخ والتفاصيل مع المنظم قبل الذهاب.",
+          close:"إغلاق"}
+      };
+      function t(k){ return I18N[state.lang][k]; }
+
+      /* ================= State ================= */
+      var LS_FAV="dee_favorites_v1", LS_COMM="dee_community_v1", LS_LANG="dee_lang_v1";
+      function loadJSON(k, d){ try{ var v=localStorage.getItem(k); return v?JSON.parse(v):d; }catch(e){ return d; } }
+      function saveJSON(k, v){ try{ localStorage.setItem(k, JSON.stringify(v)); }catch(e){} }
+      var state = {
+        lang: loadJSON(LS_LANG, "en"),
+        favorites: loadJSON(LS_FAV, []),
+        community: loadJSON(LS_COMM, []),
+        cat: "all",
+        query: "",
+        view: "home",
+        detailId: null
+      };
+      if(state.lang!=="ar") state.lang="en";
+      function allEvents(){ return SEED.concat(state.community); }
+      function findEvent(id){ var a=allEvents(); for(var i=0;i<a.length;i++){ if(a[i].id===id) return a[i]; } return null; }
+      function isFav(id){ return state.favorites.indexOf(id)>=0; }
+
+      /* ================= Helpers ================= */
+      function $(s){ return document.querySelector(s); }
+      function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+      function evTitle(e){ return state.lang==="ar" ? (e.tAr||e.tEn) : e.tEn; }
+      function evDesc(e){ return state.lang==="ar" ? (e.dAr||e.dEn) : e.dEn; }
+      function catName(c){ return CATS[c] ? CATS[c][state.lang] : c; }
+      function fmtDate(iso){
+        try{ var d=new Date(iso+"T12:00:00"); return d.toLocaleDateString(state.lang==="ar"?"ar-EG":"en-GB",{weekday:"short", day:"numeric", month:"short", year:"numeric"}); }
+        catch(e){ return iso; }
+      }
+      function daysUntil(iso){
+        var now=new Date(); now.setHours(0,0,0,0);
+        var d=new Date(iso+"T00:00:00"); d.setHours(0,0,0,0);
+        return Math.round((d-now)/86400000);
+      }
+      var toastTimer=null;
+      function toast(msg){
+        var el=$("#toast"); el.textContent=msg; el.classList.add("show");
+        clearTimeout(toastTimer); toastTimer=setTimeout(function(){ el.classList.remove("show"); },2600);
+      }
+      var ICON_PIN='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 21s-7-5.6-7-11a7 7 0 1 1 14 0c0 5.4-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>';
+      var ICON_CAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>';
+      var ICON_HEART='<svg viewBox="0 0 24 24" fill="FILL" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19.5 12.6L12 20l-7.5-7.4A5 5 0 1 1 12 6.2a5 5 0 1 1 7.5 6.4z"/></svg>';
+      var ICON_SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="6" r="2.5"/><circle cx="18" cy="18" r="2.5"/><path d="M8.2 10.8l7.6-3.6M8.2 13.2l7.6 3.6"/></svg>';
+      var ICON_USER='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 5-5.5 8-5.5s6.5 1.5 8 5.5"/></svg>';
+
+      /* ================= Rendering ================= */
+      function cardHTML(e, showCountdown){
+        var c=CATS[e.cat]||CATS.family;
+        var fav=isFav(e.id);
+        var tag = e.sample ? '<span class="sample-tag">'+esc(t("sample"))+'</span>' : '<span class="community-tag">'+esc(t("community"))+'</span>';
+        var cd="";
+        if(showCountdown){
+          var n=daysUntil(e.date);
+          var cls = n<0 ? "countdown past" : (n===0 ? "countdown today" : "countdown");
+          cd='<span class="'+cls+'">'+esc(n<0 ? t("passed") : t("inDays")(n))+'</span>';
+        }
+        return '<article class="card">'
+          +'<div class="card-cover" style="background:'+c.grad+'">'+tag
+          +'<svg class="deco" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"><path d="M4 20V10m0 10h16M8 20v-7m4 7V6m4 14v-9m4 9v-5"/></svg>'
+          +'<span class="cat-tag">'+esc(catName(e.cat))+'</span></div>'
+          +'<div class="card-body"><h3>'+esc(evTitle(e))+'</h3>'
+          +'<div class="meta"><span>'+ICON_CAL+esc(fmtDate(e.date))+'</span><span>'+ICON_PIN+esc(areaName(e.area))+'</span></div>'
+          +(cd?cd:"")
+          +'<p class="desc">'+esc(evDesc(e))+'</p>'
+          +'<div class="card-actions">'
+          +'<button class="btn btn-primary" type="button" data-act="details" data-id="'+e.id+'">'+esc(t("details"))+'</button>'
+          +'<button class="btn btn-fav'+(fav?" saved":"")+'" type="button" data-act="fav" data-id="'+e.id+'" aria-label="'+esc(t("saveFav"))+'">'+ICON_HEART.replace("FILL", fav?"currentColor":"none")+'</button>'
+          +'<button class="btn btn-fav" type="button" data-act="share" data-id="'+e.id+'" aria-label="'+esc(t("share"))+'">'+ICON_SHARE+'</button>'
+          +'</div></div></article>';
+      }
+      function matches(e){
+        if(state.cat!=="all" && e.cat!==state.cat) return false;
+        if(!state.query) return true;
+        var q=state.query.toLowerCase();
+        var hay=(e.tEn+" "+(e.tAr||"")+" "+catName(e.cat)+" "+(CATS[e.cat]?CATS[e.cat].en+" "+CATS[e.cat].ar:"")+" "+e.area+" "+areaName(e.area)).toLowerCase();
+        return hay.indexOf(q)>=0;
+      }
+      function renderChips(){
+        var html='<button class="chip" type="button" data-cat="all" aria-pressed="'+(state.cat==="all")+'">'+esc(t("all"))+'</button>';
+        Object.keys(CATS).forEach(function(k){
+          html+='<button class="chip" type="button" data-cat="'+k+'" aria-pressed="'+(state.cat===k)+'"><span class="cdot" style="background:'+CATS[k].color+'"></span>'+esc(catName(k))+'</button>';
+        });
+        $("#chips").innerHTML=html;
+      }
+      function renderHome(){
+        renderChips();
+        var list=SEED.filter(matches);
+        $("#eventsGrid").innerHTML=list.map(function(e){ return cardHTML(e,false); }).join("");
+        $("#eventsEmpty").hidden=list.length>0;
+        $("#eventsCount").textContent=list.length+" "+t("eventsWord");
+        var comm=state.community.filter(matches);
+        $("#communityGrid").innerHTML=comm.map(function(e){ return cardHTML(e,false); }).join("");
+        $("#communityEmpty").style.display=comm.length? "none":"block";
+        $("#communityCount").textContent=comm.length? comm.length+" "+t("eventsWord") : "";
+      }
+      function renderFavs(){
+        var list=allEvents().filter(function(e){ return isFav(e.id); });
+        list.sort(function(a,b){ return a.date<b.date?-1:1; });
+        $("#favGrid").innerHTML=list.map(function(e){ return cardHTML(e,true); }).join("");
+        $("#favEmpty").style.display=list.length? "none":"block";
+        $("#favHeadCount").textContent=list.length? list.length+" "+t("eventsWord") : "";
+        var badge=$("#favCount");
+        badge.hidden=state.favorites.length===0;
+        badge.textContent=state.favorites.length;
+      }
+      function renderAll(){ renderHome(); renderFavs(); }
+
+      /* ================= Detail ================= */
+      function openDetail(id){
+        var e=findEvent(id); if(!e) return;
+        state.detailId=id;
+        var c=CATS[e.cat]||CATS.family;
+        var fav=isFav(id);
+        var n=daysUntil(e.date);
+        var cdCls=n<0?"countdown past":(n===0?"countdown today":"countdown");
+        $("#sheet").innerHTML=
+          '<div class="sheet-cover" style="background:'+c.grad+'">'
+          +(e.sample?'<span class="sample-tag">'+esc(t("sample"))+'</span>':'<span class="community-tag">'+esc(t("community"))+'</span>')
+          +'<button class="close-x" type="button" data-act="close" aria-label="'+esc(t("close"))+'">✕</button>'
+          +'<span class="cat-tag">'+esc(catName(e.cat))+'</span></div>'
+          +'<div class="sheet-in"><h2>'+esc(evTitle(e))+'</h2>'
+          +'<span class="'+cdCls+'">'+esc(n<0?t("passed"):t("inDays")(n))+'</span>'
+          +'<div class="detail-rows">'
+          +'<div class="detail-row">'+ICON_CAL+'<div><small>'+esc(t("dateL"))+'</small>'+esc(fmtDate(e.date))+'</div></div>'
+          +'<div class="detail-row">'+ICON_PIN+'<div><small>'+esc(t("areaL"))+'</small>'+esc(areaName(e.area))+' · Dubai</div></div>'
+          +'<div class="detail-row">'+ICON_USER+'<div><small>'+esc(t("organizer"))+'</small>'+esc(e.org||"—")+'</div></div>'
+          +'</div>'
+          +'<p class="desc-full">'+esc(evDesc(e))+'</p>'
+          +'<p class="desc-full" style="font-weight:700">'+esc(t("confirmNote"))+'</p>'
+          +'<div class="sheet-actions">'
+          +'<button class="btn '+(fav?"btn-ghost":"btn-primary")+'" type="button" data-act="fav" data-id="'+e.id+'">'+ICON_HEART.replace("FILL", fav?"currentColor":"none")+' '+esc(fav?t("savedFav"):t("saveFav"))+'</button>'
+          +'<button class="btn btn-ghost" type="button" data-act="share" data-id="'+e.id+'">'+ICON_SHARE+' '+esc(t("share"))+'</button>'
+          +'</div></div>';
+        $("#overlay").classList.add("open");
+        document.body.style.overflow="hidden";
+      }
+      function closeDetail(){ $("#overlay").classList.remove("open"); document.body.style.overflow=""; state.detailId=null; }
+
+      /* ================= Actions ================= */
+      function toggleFav(id){
+        var i=state.favorites.indexOf(id);
+        if(i>=0){ state.favorites.splice(i,1); toast(t("removedFav")); }
+        else{ state.favorites.push(id); toast(t("addedFav")); }
+        saveJSON(LS_FAV, state.favorites);
+        renderAll();
+        if(state.detailId===id) openDetail(id);
+      }
+      function shareEvent(id){
+        var e=findEvent(id); if(!e) return;
+        var text=evTitle(e)+" — "+fmtDate(e.date)+" · "+areaName(e.area)+", Dubai · Dubai Events Explorer (dubaievents.pi)";
+        function done(){ toast(t("copied")); }
+        function fail(){ toast(t("shareFail")); }
+        if(navigator.share){ navigator.share({title:"Dubai Events Explorer", text:text}).catch(function(){}); return; }
+        if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(text).then(done, fail); }
+        else{
+          var ta=document.createElement("textarea"); ta.value=text; document.body.appendChild(ta); ta.select();
+          try{ document.execCommand("copy"); done(); }catch(err){ fail(); }
+          document.body.removeChild(ta);
+        }
+      }
+      document.addEventListener("click", function(ev){
+        var b=ev.target.closest("[data-act]"); if(!b) return;
+        var act=b.getAttribute("data-act"), id=b.getAttribute("data-id");
+        if(act==="details") openDetail(id);
+        else if(act==="fav") toggleFav(id);
+        else if(act==="share") shareEvent(id);
+        else if(act==="close") closeDetail();
+      });
+      $("#overlay").addEventListener("click", function(ev){ if(ev.target===this) closeDetail(); });
+
+      /* ================= Views / tabs ================= */
+      function showView(v){
+        state.view=v;
+        document.querySelectorAll(".tab").forEach(function(tab){ tab.setAttribute("aria-selected", tab.getAttribute("data-view")===v ? "true":"false"); });
+        document.querySelectorAll(".view").forEach(function(p){ p.classList.toggle("active", p.id==="view-"+v); });
+        window.scrollTo({top:0});
+      }
+      document.querySelectorAll(".tab").forEach(function(tab){
+        tab.addEventListener("click", function(){ showView(tab.getAttribute("data-view")); });
+      });
+
+      /* ================= Search & chips ================= */
+      $("#searchInput").addEventListener("input", function(){ state.query=this.value.trim(); renderHome(); });
+      $("#chips").addEventListener("click", function(ev){
+        var b=ev.target.closest("[data-cat]"); if(!b) return;
+        state.cat=b.getAttribute("data-cat"); renderHome();
+      });
+
+      /* ================= Add form ================= */
+      function fillCatSelect(){
+        var sel=$("#fCat");
+        sel.innerHTML='<option value="">—</option>'+Object.keys(CATS).map(function(k){ return '<option value="'+k+'">'+esc(catName(k))+'</option>'; }).join("");
+        $("#areaList").innerHTML=AREAS.map(function(a){ return '<option value="'+esc(state.lang==="ar"?a[1]:a[0])+'">'; }).join("");
+      }
+      $("#addForm").addEventListener("submit", function(ev){
+        ev.preventDefault();
+        var fields={ title:$("#fTitle"), cat:$("#fCat"), date:$("#fDate"), area:$("#fArea"), org:$("#fOrg"), desc:$("#fDesc") };
+        var ok=true;
+        Object.keys(fields).forEach(function(k){
+          var wrap=fields[k].closest(".field");
+          var bad=!fields[k].value || !fields[k].value.trim();
+          wrap.classList.toggle("invalid", bad);
+          if(bad) ok=false;
+        });
+        if(!ok) return;
+        var areaVal=fields.area.value.trim();
+        AREAS.forEach(function(a){ if(a[1]===areaVal) areaVal=a[0]; });
+        var ev2={
+          id:"c"+Date.now(), cat:fields.cat.value, area:areaVal, date:fields.date.value,
+          org:fields.org.value.trim(), tEn:fields.title.value.trim(), tAr:fields.title.value.trim(),
+          dEn:fields.desc.value.trim(), dAr:fields.desc.value.trim(), sample:false
+        };
+        state.community.unshift(ev2);
+        saveJSON(LS_COMM, state.community);
+        this.reset();
+        var okBox=$("#addOk"); okBox.textContent=t("addOk"); okBox.classList.add("show");
+        renderAll();
+        setTimeout(function(){ okBox.classList.remove("show"); showView("home"); }, 1400);
+      });
+
+      /* ================= Language ================= */
+      function applyLang(){
+        document.documentElement.lang=state.lang;
+        document.documentElement.dir=state.lang==="ar"?"rtl":"ltr";
+        document.body.classList.toggle("rtl", state.lang==="ar");
+        $("#langBtn").textContent=state.lang==="ar"?"English":"العربية";
+        document.querySelectorAll("[data-i18n]").forEach(function(el){ var v=t(el.getAttribute("data-i18n")); if(typeof v==="string") el.textContent=v; });
+        document.querySelectorAll("[data-i18n-ph]").forEach(function(el){ el.setAttribute("placeholder", t(el.getAttribute("data-i18n-ph"))); });
+        fillCatSelect();
+        renderAll();
+        if(state.detailId) openDetail(state.detailId);
+      }
+      $("#langBtn").addEventListener("click", function(){
+        state.lang=state.lang==="ar"?"en":"ar";
+        saveJSON(LS_LANG, state.lang);
+        applyLang();
+      });
+
+      /* ================= Pi SDK ================= */
+      function onIncompletePaymentFound(payment){ /* No payments in this free discovery app. */ }
+      function setUser(label, on){
+        $("#userLabel").textContent=label;
+        $("#userPill").classList.toggle("on", !!on);
+      }
+      (function initPi(){
+        setUser(t("guest"), false);
+        try{
+          if(typeof Pi!=="undefined" && Pi){
+            Pi.init({version:"2.0"});
+            Pi.authenticate(["username"], onIncompletePaymentFound).then(function(auth){
+              if(auth && auth.user && auth.user.username){ setUser("@"+auth.user.username, true); }
+            }).catch(function(){ setUser(t("guest"), false); });
+          }
+        }catch(e){ /* Guest mode outside Pi Browser */ }
+      })();
+
+      /* ================= Init ================= */
+      SEED.forEach(function(e){ e.sample=true; });
+      applyLang();
+    </script>
+  </body>
+</html>
