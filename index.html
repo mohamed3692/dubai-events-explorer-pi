@@ -4,6 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
+    <meta http-equiv="Content-Security-Policy" content="connect-src 'self' https://socialchain.app https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com" />
     <link rel="icon" href="data:," />
     <title>Dubai Events Explorer</title>
     <script src="https://sdk.minepi.com/pi-sdk.js"></script>
@@ -750,16 +751,25 @@
         $("#userLabel").textContent=label;
         $("#userPill").classList.toggle("on", !!on);
       }
-      (function initPi(){
+      var piSessionToken = null;
+      (async function initPi(){
         setUser(t("guest"), false);
         try{
           if(typeof Pi!=="undefined" && Pi){
-            Pi.init({version:"2.0"});
-            Pi.authenticate(["username"], onIncompletePaymentFound).then(function(auth){
-              if(auth && auth.user && auth.user.username){ setUser("@"+auth.user.username, true); }
-            }).catch(function(){ setUser(t("guest"), false); });
+            await Pi.init({version:"2.0"});
+            var auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
+            if(!auth || !auth.accessToken) return;
+            var response = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
+              method:"POST",
+              headers:{"Content-Type":"application/json"},
+              body:JSON.stringify({accessToken:auth.accessToken})
+            });
+            if(!response.ok) return;
+            var session = await response.json();
+            piSessionToken = session.sessionToken || null;
+            if(session.user && session.user.username){ setUser("@"+session.user.username, true); }
           }
-        }catch(e){ /* Guest mode outside Pi Browser */ }
+        }catch(e){ setUser(t("guest"), false); }
       })();
 
       /* ================= Init ================= */
