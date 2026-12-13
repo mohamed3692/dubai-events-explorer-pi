@@ -209,7 +209,7 @@
           </div>
         </div>
         <div class="spacer"></div>
-        <div class="user-pill" id="userPill"><span class="dot"></span><span id="userLabel">Guest</span></div>
+        <button class="user-pill" id="userPill" type="button"><span class="dot"></span><span id="userLabel">Sign in with Pi</span></button>
         <button class="lang-btn" id="langBtn" type="button">العربية</button>
       </div>
     </header>
@@ -752,25 +752,33 @@
         $("#userPill").classList.toggle("on", !!on);
       }
       var piSessionToken = null;
-      (async function initPi(){
-        setUser(t("guest"), false);
+      var piInitialized = false;
+      var piBusy = false;
+      async function signInWithPi(){
+        if(piBusy || piSessionToken) return;
+        piBusy = true;
+        setUser(state.lang==="ar" ? "جارٍ تسجيل الدخول…" : "Signing in…", false);
         try{
-          if(typeof Pi!=="undefined" && Pi){
-            await Pi.init({version:"2.0"});
-            var auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
-            if(!auth || !auth.accessToken) return;
-            var response = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
-              method:"POST",
-              headers:{"Content-Type":"application/json"},
-              body:JSON.stringify({accessToken:auth.accessToken})
-            });
-            if(!response.ok) return;
-            var session = await response.json();
-            piSessionToken = session.sessionToken || null;
-            if(session.user && session.user.username){ setUser("@"+session.user.username, true); }
-          }
-        }catch(e){ setUser(t("guest"), false); }
-      })();
+          if(typeof Pi==="undefined" || !Pi) throw new Error("Pi SDK unavailable");
+          if(!piInitialized){ await Pi.init({version:"2.0"}); piInitialized = true; }
+          var auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
+          if(!auth || !auth.accessToken) throw new Error("No Pi access token");
+          var response = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
+            method:"POST",
+            headers:{"Content-Type":"application/json"},
+            body:JSON.stringify({accessToken:auth.accessToken})
+          });
+          if(!response.ok) throw new Error("App Studio login failed");
+          var session = await response.json();
+          piSessionToken = session.sessionToken || null;
+          if(session.user && session.user.username){ setUser("@"+session.user.username, true); }
+          else throw new Error("No Pi user returned");
+        }catch(e){
+          setUser(state.lang==="ar" ? "سجّل دخول Pi" : "Sign in with Pi", false);
+        }finally{ piBusy = false; }
+      }
+      $("#userPill").addEventListener("click", signInWithPi);
+      signInWithPi();
 
       /* ================= Init ================= */
       SEED.forEach(function(e){ e.sample=true; });
