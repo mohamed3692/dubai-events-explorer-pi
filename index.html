@@ -752,16 +752,26 @@
         $("#userPill").classList.toggle("on", !!on);
       }
       var piSessionToken = null;
-      var piInitialized = false;
       var piBusy = false;
+      var piInitPromise = null;
+      try{
+        if(typeof Pi!=="undefined" && Pi && Pi.init){
+          piInitPromise = Pi.init({version:"2.0"});
+          if(piInitPromise && piInitPromise.catch) piInitPromise.catch(function(){});
+        }
+      }catch(e){ piInitPromise = null; }
       async function signInWithPi(){
         if(piBusy || piSessionToken) return;
         piBusy = true;
         setUser(state.lang==="ar" ? "جارٍ تسجيل الدخول…" : "Signing in…", false);
         try{
           if(typeof Pi==="undefined" || !Pi) throw new Error("Pi SDK unavailable");
-          if(!piInitialized){ await Pi.init({version:"2.0"}); piInitialized = true; }
-          var auth = await Pi.authenticate(["username"], onIncompletePaymentFound);
+          if(piInitPromise) await piInitPromise;
+          else await Pi.init({version:"2.0"});
+          var auth = await Promise.race([
+            Pi.authenticate(["username"], onIncompletePaymentFound),
+            new Promise(function(_, reject){ setTimeout(function(){ reject(new Error("Pi sign-in timed out")); }, 20000); })
+          ]);
           if(!auth || !auth.accessToken) throw new Error("No Pi access token");
           var response = await fetch("https://backend.appstudio-u7cm9zhmha0ruwv8.piappengine.com/pi/auth/v1/login", {
             method:"POST",
